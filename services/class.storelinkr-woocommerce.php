@@ -1442,6 +1442,21 @@ class StoreLinkrWooCommerceService
         error_log($string);
     }
 
+    /**
+     * The name on the invoice. StoreLinkr sends it apart from the recipient when the marketplace knows both
+     * (e.g. a gift sent to someone else); older StoreLinkr versions only send the recipient.
+     *
+     * @return array{0: string, 1: string}
+     */
+    public static function billingName(array $data): array
+    {
+        if (!empty($data['billing_first_name']) || !empty($data['billing_last_name'])) {
+            return [(string)($data['billing_first_name'] ?? ''), (string)($data['billing_last_name'] ?? '')];
+        }
+
+        return [(string)($data['first_name'] ?? ''), (string)($data['last_name'] ?? '')];
+    }
+
     public function createOrder(WP_REST_Request $request): ?string
     {
         try {
@@ -1466,8 +1481,9 @@ class StoreLinkrWooCommerceService
             }
 
             // Set customer information
-            $order->set_billing_first_name($data['first_name'] ?? '');
-            $order->set_billing_last_name($data['last_name'] ?? '');
+            [$billingFirstName, $billingLastName] = self::billingName($data);
+            $order->set_billing_first_name($billingFirstName);
+            $order->set_billing_last_name($billingLastName);
             $order->set_billing_company($data['company_name'] ?? '');
             $order->set_billing_email($data['mail_address'] ?? '');
             $order->set_billing_phone($data['phone_number'] ?? '');
