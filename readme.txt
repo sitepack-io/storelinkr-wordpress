@@ -3,7 +3,7 @@ Contributors: storelinkr, petervw
 Tags: marketplace, bol.com, kaufland, mirakl, multichannel
 Requires at least: 6.6
 Tested up to: 7.1
-Stable tag: 2.21.4
+Stable tag: 2.21.5
 Requires PHP: 8.2
 License: GPLv2 or later
 
@@ -167,6 +167,18 @@ If you want to contribute, please take a look at our [Github Repository](https:/
 == Changelog ==
 
 Please read the changelog.txt for more commit history of this plugin.
+
+= 2.21.5 =
+
+Release date: 2026-11-30
+
+#### Enhancements
+
+* Orders from a marketplace that knows the buyer apart from the recipient (such as bol) now get the buyer's name on the billing address in WooCommerce. The shipping address keeps the recipient's name
+
+#### Bugfixes
+
+None
 
 = 2.21.4 =
 
