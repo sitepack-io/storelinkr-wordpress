@@ -153,6 +153,11 @@ class StoreLinkrRestApi
             'callback' => [$this, 'renderOfflineProducts'],
             'permission_callback' => '__return_true',
         ]);
+        register_rest_route('storelinkr/v1', '/stock-locations', [
+            'methods' => 'GET',
+            'callback' => [$this, 'renderListStockLocations'],
+            'permission_callback' => '__return_true',
+        ]);
         register_rest_route('storelinkr/v1', '/stock-locations/create', [
             'methods' => 'POST',
             'callback' => [$this, 'renderCreateStockLocation'],
@@ -1096,6 +1101,42 @@ class StoreLinkrRestApi
                 'status' => 'success',
                 'products' => $result,
                 'warnings' => $this->eCommerceService->getWarnings(),
+            ];
+        } catch (\Exception $exception) {
+            return $this->renderError($exception->getMessage());
+        }
+    }
+
+    public function renderListStockLocations(WP_REST_Request $request)
+    {
+        try {
+            $this->authenticateRequest($request);
+
+            // 'any' skips trashed posts, so trash is asked for explicitly.
+            $posts = get_posts([
+                'post_type' => 'sl_stock_location',
+                'post_status' => ['any', 'trash'],
+                'numberposts' => -1,
+                'orderby' => 'ID',
+                'order' => 'ASC',
+            ]);
+
+            if (!is_array($posts)) {
+                throw new Exception('Stock locations could not be loaded!');
+            }
+
+            $locations = [];
+            foreach ($posts as $post) {
+                $locations[] = [
+                    'id' => (int)$post->ID,
+                    'title' => $post->post_title,
+                    'status' => $post->post_status,
+                ];
+            }
+
+            return [
+                'status' => 'success',
+                'locations' => $locations,
             ];
         } catch (\Exception $exception) {
             return $this->renderError($exception->getMessage());

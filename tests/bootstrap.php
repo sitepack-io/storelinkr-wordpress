@@ -311,9 +311,20 @@ if (!function_exists('wc_get_product_id_by_global_unique_id')) {
     }
 }
 
+/**
+ * get_posts() records its arguments in $GLOBALS['getPostsArgs'] and returns $GLOBALS['mockGetPosts'] (default []).
+ */
 if (!function_exists('get_posts')) {
     function get_posts($args = []) {
-        return [];
+        $GLOBALS['getPostsArgs'] = $args;
+
+        return $GLOBALS['mockGetPosts'] ?? [];
+    }
+}
+
+if (!function_exists('esc_attr')) {
+    function esc_attr($text) {
+        return (string)$text;
     }
 }
 

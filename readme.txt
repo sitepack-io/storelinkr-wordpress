@@ -3,7 +3,7 @@ Contributors: storelinkr, petervw
 Tags: marketplace, bol.com, kaufland, mirakl, multichannel
 Requires at least: 6.6
 Tested up to: 7.1
-Stable tag: 2.21.5
+Stable tag: 2.21.6
 Requires PHP: 8.2
 License: GPLv2 or later
 
@@ -167,6 +167,18 @@ If you want to contribute, please take a look at our [Github Repository](https:/
 == Changelog ==
 
 Please read the changelog.txt for more commit history of this plugin.
+
+= 2.21.6 =
+
+Release date: 2026-12-03
+
+#### Enhancements
+
+* StoreLinkr can now read the stock locations it created in your shop, so its sync check also verifies that every stock location still exists in WooCommerce
+
+#### Bugfixes
+
+None
 
 = 2.21.5 =
 
