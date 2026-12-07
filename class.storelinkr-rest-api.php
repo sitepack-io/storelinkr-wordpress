@@ -1097,7 +1097,14 @@ class StoreLinkrRestApi
                     $rawProduct = (array)$rawProduct;
                     $rawProduct['settings'] = $settings;
 
-                    $product = $this->eCommerceService->mapProductFromDataArray($rawProduct);
+                    $conditions = $this->conditionsFrom($rawProduct['conditions'] ?? null);
+                    if ($conditions === null && !empty($rawProduct['id'])) {
+                        $this->eCommerceService->revertConditionVariations((int)$rawProduct['id']);
+                    }
+
+                    $product = $this->eCommerceService->mapProductFromDataArray(
+                        $this->withoutConditionFields($rawProduct, $conditions)
+                    );
 
                     if (isset($rawProduct['overwrite_images']) && $rawProduct['overwrite_images'] === true) {
                         $gallery = [];
@@ -1114,9 +1121,20 @@ class StoreLinkrRestApi
                         (isset($rawProduct['brand'])) ? $rawProduct['brand'] : null
                     );
 
+                    $variations = [];
+                    if ($conditions !== null) {
+                        $variations = $this->eCommerceService->saveConditionVariations(
+                            (int)$productId,
+                            $conditions,
+                            $settings,
+                            $rawProduct['ean'] ?? null
+                        );
+                    }
+
                     $result[$uuid] = [
                         'product_id' => $productId,
                         'url' => get_permalink($productId),
+                        'variations' => $variations,
                     ];
                 } catch (\Exception $exception) {
                     $result[$uuid] = [
@@ -1310,7 +1328,11 @@ class StoreLinkrRestApi
      */
     private function conditionsFromRequest(WP_REST_Request $request): ?array
     {
-        $conditions = $request->get_param('conditions');
+        return $this->conditionsFrom($request->get_param('conditions'));
+    }
+
+    private function conditionsFrom(mixed $conditions): ?array
+    {
         if (!is_array($conditions) || empty($conditions['variations']) || !is_array($conditions['variations'])) {
             return null;
         }
