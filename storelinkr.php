@@ -7,7 +7,7 @@
 Plugin Name: StoreLinkr
 Plugin URI: https://storelinkr.com/en/integrations/wordpress-woocommerce-dropshipment
 Description: Stop manual work: the all-in-one platform for complete online store automation. Integrate with marketplaces, product feeds, and suppliers.
-Version: 2.22.0
+Version: 2.23.0
 Author: StoreLinkr
 Author URI: https://storelinkr.com
 License: GPLv2 or later
@@ -22,7 +22,7 @@ if (!defined('ABSPATH')) {
 
 define('STORELINKR_PLUGIN_BASENAME', plugin_basename(__FILE__));
 define('STORELINKR_PLUGIN_FILE', __FILE__);
-define('STORELINKR_VERSION', '2.22.0');
+define('STORELINKR_VERSION', '2.23.0');
 define('STORELINKR_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('STORELINKR_PLUGIN_URL', plugin_dir_url(__FILE__));
 
@@ -31,6 +31,8 @@ require_once(STORELINKR_PLUGIN_DIR . 'class.storelinkr-rest-api.php');
 require_once(STORELINKR_PLUGIN_DIR . 'class.storelinkr-frontend.php');
 require_once(STORELINKR_PLUGIN_DIR . 'helpers/class.storelinkr-metafield-helper.php');
 require_once(STORELINKR_PLUGIN_DIR . 'helpers/class.storelinkr-image-helper.php');
+require_once(STORELINKR_PLUGIN_DIR . 'helpers/class.storelinkr-battery-options-helper.php');
+require_once(STORELINKR_PLUGIN_DIR . 'class.storelinkr-battery-choice.php');
 
 add_action('init', ['StoreLinkr', 'init']);
 add_action('init', ['StoreLinkrMetafieldHelper', 'registerPostMeta'], 20);
@@ -56,6 +58,9 @@ if (is_admin() === false) {
     $storelinkrFrontend = new StoreLinkrFrontend();
     $storelinkrFrontend->init();
 }
+
+// Also outside the front end: the order screens in the admin hide the battery details meant for StoreLinkr.
+add_action('init', [new StoreLinkrBatteryChoice(), 'init']);
 
 if (!function_exists('storelinkrWooIsActive')) {
     function storelinkrWooIsActive()

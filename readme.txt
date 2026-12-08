@@ -3,7 +3,7 @@ Contributors: storelinkr, petervw
 Tags: marketplace, bol.com, kaufland, mirakl, multichannel
 Requires at least: 6.6
 Tested up to: 7.1
-Stable tag: 2.22.0
+Stable tag: 2.23.0
 Requires PHP: 8.2
 License: GPLv2 or later
 
@@ -167,6 +167,20 @@ If you want to contribute, please take a look at our [Github Repository](https:/
 == Changelog ==
 
 Please read the changelog.txt for more commit history of this plugin.
+
+= 2.23.0 =
+
+Release date: 2026-12-08
+
+#### Enhancements
+
+* An e-bike that StoreLinkr sends with more than one battery option (metafield `accu_opties`, for example from CycleSoftware) now gets a battery dropdown on the product page, also per variation. The battery included in the price is selected by default, an upgrade adds its extra price to the bike in the cart and the chosen battery shows in the cart and on the order
+* StoreLinkr receives a battery upgrade as its own order line with the battery barcode, so it reaches the cash register system the same way as a battery ordered on its own
+* Shops with their own battery choice can turn this off with the `storelinkr_battery_choice_enabled` filter
+
+#### Bugfixes
+
+None
 
 = 2.22.0 =
 

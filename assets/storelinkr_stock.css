@@ -53,3 +53,17 @@ table.storelinkr-stock-table tr td i {
     color: #575757;
     font-size: 13px;
 }
+.storelinkr-battery-choice {
+    margin: 0 0 1em;
+}
+
+.storelinkr-battery-choice label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 0.4em;
+}
+
+.storelinkr-battery-choice select {
+    width: 100%;
+    max-width: 600px;
+}
