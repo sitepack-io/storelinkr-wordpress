@@ -461,8 +461,9 @@ class StoreLinkrRestApi
                 );
             }
 
+            $conditions = $this->conditionsFromRequest($request);
             $product = $this->eCommerceService->mapProductFromDataArray(
-                $this->convertRequestToArray($request)
+                $this->withoutConditionFields($this->convertRequestToArray($request), $conditions)
             );
 
             $publishNewProduct = true;
@@ -485,6 +486,16 @@ class StoreLinkrRestApi
                 true
             );
 
+            $variations = [];
+            if ($conditions !== null && !empty($productId)) {
+                $variations = $this->eCommerceService->saveConditionVariations(
+                    (int)$productId,
+                    $conditions,
+                    $settings,
+                    $request->get_param('ean')
+                );
+            }
+
             // Ensure lookup tables are in sync for the new product.
             if (!empty($productId)) {
                 $this->eCommerceService->rebuildLookupTableForProduct((int)$productId);
@@ -495,6 +506,7 @@ class StoreLinkrRestApi
                 'type' => $product::class,
                 'product_id' => $productId,
                 'url' => get_permalink($productId),
+                'variations' => $variations,
                 'warnings' => $this->eCommerceService->getWarnings(),
             ];
         } catch (\Exception $exception) {
@@ -518,8 +530,14 @@ class StoreLinkrRestApi
                 'hasStock',
             ]);
 
+            $conditions = $this->conditionsFromRequest($request);
+            if ($conditions === null) {
+                // One condition left: the variable product becomes a simple product again before it is mapped
+                $this->eCommerceService->revertConditionVariations((int)$request->get_param('id'));
+            }
+
             $product = $this->eCommerceService->mapProductFromDataArray(
-                $this->convertRequestToArray($request)
+                $this->withoutConditionFields($this->convertRequestToArray($request), $conditions)
             );
 
             if (!empty($request->get_param('ean')) && !empty($request->get_param('id'))) {
@@ -549,6 +567,16 @@ class StoreLinkrRestApi
                 (isset($request['brand'])) ? $request['brand'] : null,
             );
 
+            $variations = [];
+            if ($conditions !== null) {
+                $variations = $this->eCommerceService->saveConditionVariations(
+                    (int)$productId,
+                    $conditions,
+                    $settings,
+                    $request->get_param('ean')
+                );
+            }
+
             $invalidMediaIds = [];
             foreach ($gallery as $mediaId) {
                 $mediaItem = get_post($mediaId);
@@ -571,6 +599,7 @@ class StoreLinkrRestApi
                 'url' => get_permalink($productId),
                 'images' => $gallery,
                 'invalid_media' => $invalidMediaIds,
+                'variations' => $variations,
                 'warnings' => $this->eCommerceService->getWarnings(),
             ];
         } catch (\Exception $exception) {
@@ -1068,7 +1097,14 @@ class StoreLinkrRestApi
                     $rawProduct = (array)$rawProduct;
                     $rawProduct['settings'] = $settings;
 
-                    $product = $this->eCommerceService->mapProductFromDataArray($rawProduct);
+                    $conditions = $this->conditionsFrom($rawProduct['conditions'] ?? null);
+                    if ($conditions === null && !empty($rawProduct['id'])) {
+                        $this->eCommerceService->revertConditionVariations((int)$rawProduct['id']);
+                    }
+
+                    $product = $this->eCommerceService->mapProductFromDataArray(
+                        $this->withoutConditionFields($rawProduct, $conditions)
+                    );
 
                     if (isset($rawProduct['overwrite_images']) && $rawProduct['overwrite_images'] === true) {
                         $gallery = [];
@@ -1085,9 +1121,20 @@ class StoreLinkrRestApi
                         (isset($rawProduct['brand'])) ? $rawProduct['brand'] : null
                     );
 
+                    $variations = [];
+                    if ($conditions !== null) {
+                        $variations = $this->eCommerceService->saveConditionVariations(
+                            (int)$productId,
+                            $conditions,
+                            $settings,
+                            $rawProduct['ean'] ?? null
+                        );
+                    }
+
                     $result[$uuid] = [
                         'product_id' => $productId,
                         'url' => get_permalink($productId),
+                        'variations' => $variations,
                     ];
                 } catch (\Exception $exception) {
                     $result[$uuid] = [
@@ -1274,6 +1321,43 @@ class StoreLinkrRestApi
                 throw new Exception('Missing data field: ' . esc_attr($field));
             }
         }
+    }
+
+    /**
+     * StoreLinkr sends "conditions" when an EAN is in stock in more than one condition; null otherwise.
+     */
+    private function conditionsFromRequest(WP_REST_Request $request): ?array
+    {
+        return $this->conditionsFrom($request->get_param('conditions'));
+    }
+
+    private function conditionsFrom(mixed $conditions): ?array
+    {
+        if (!is_array($conditions) || empty($conditions['variations']) || !is_array($conditions['variations'])) {
+            return null;
+        }
+
+        return $conditions;
+    }
+
+    /**
+     * The SKU, stock and condition of a condition product live on its variations. On the parent the SKU would
+     * clash with the variation that holds it, and stock on the parent would override the stock per condition.
+     * The stock locations of the parent hold the stock of all conditions together per location.
+     */
+    private function withoutConditionFields(array $data, ?array $conditions): array
+    {
+        if ($conditions === null) {
+            return $data;
+        }
+
+        unset($data['sku'], $data['condition'], $data['conditionDescription'], $data['stockLocations']);
+        if (isset($conditions['stockLocations']) && is_array($conditions['stockLocations'])) {
+            $data['stockLocations'] = $conditions['stockLocations'];
+        }
+        $data['updateStock'] = false;
+
+        return $data;
     }
 
     private function convertRequestToArray(WP_REST_Request $request, string $type = 'single'): array

@@ -12,6 +12,9 @@ require_once(STORELINKR_PLUGIN_DIR . 'models/class.storelinkr-category.php');
 
 class StoreLinkrWooCommerceService
 {
+    public const CONDITIONS_META = '_storelinkr_conditions';
+    public const VARIATION_UUID_META = '_storelinkr_uuid';
+
     private array $warnings = [];
 
     public function getCategories(): array
@@ -1328,6 +1331,228 @@ class StoreLinkrWooCommerceService
             'ean' => $variation_map_ean,
             'uuid' => $variation_map_uuid,
         ];
+    }
+
+    /**
+     * A product StoreLinkr turned into a variable product because its EAN is in stock in more than one condition.
+     */
+    public function isConditionProduct(int $productId): bool
+    {
+        return $productId > 0 && get_post_meta($productId, self::CONDITIONS_META, true) === '1';
+    }
+
+    /**
+     * Turns the product into a variable product with one variation per condition (new, as new, good, ...).
+     * The EAN stays on the parent: WooCommerce keeps a GTIN unique, so the variations of one book cannot all
+     * carry it. A variation is found again by the StoreLinkr uuid it stores, and keeps the condition as the
+     * StoreLinkr enum value (meta "condition"); the attribute term is only the text the shop shows.
+     *
+     * @return array<string, int> the variation id per StoreLinkr uuid
+     */
+    public function saveConditionVariations(int $productId, array $conditions, array $settings = [], ?string $ean = null): array
+    {
+        $variations = array_values(array_filter(
+            (array)($conditions['variations'] ?? []),
+            static fn($variation) => is_array($variation) && !empty($variation['uuid'])
+        ));
+        if ($productId <= 0 || $variations === []) {
+            return [];
+        }
+
+        $attributeName = trim((string)($conditions['attribute'] ?? ''));
+        if ($attributeName === '') {
+            $attributeName = 'Condition';
+        }
+
+        $product = wc_get_product($productId);
+        if (!$product instanceof WC_Product_Variable) {
+            wp_set_object_terms($productId, 'variable', 'product_type');
+            $this->forgetProductType($productId);
+            $product = new WC_Product_Variable($productId);
+        }
+
+        $attributeSlug = $this->buildAttributeSlug(self::formatName($attributeName));
+        $taxonomy = wc_attribute_taxonomy_name($attributeSlug);
+
+        $terms = [];
+        foreach ($variations as $index => $variation) {
+            $label = trim((string)($variation['label'] ?? ''));
+            if ($label === '') {
+                $label = (string)($variation['condition'] ?? '');
+            }
+
+            $this->upsertAttributeAndTerm($productId, $taxonomy, $attributeName, $label, $index > 0);
+            clean_term_cache([], $taxonomy);
+
+            $term = get_term_by('name', $label, $taxonomy);
+            if (!$term) {
+                $term = get_term_by('slug', $this->buildAttributeSlug(self::formatName($label)), $taxonomy);
+            }
+
+            if ($term) {
+                $terms[(string)$variation['uuid']] = $term;
+            } else {
+                $this->logWarning(sprintf('Condition %s not found in attribute %s', $label, $taxonomy));
+            }
+        }
+
+        $existingAttribute = $this->findExistingAttribute($attributeSlug, $taxonomy);
+        $attribute = new WC_Product_Attribute();
+        $attribute->set_id((int)($existingAttribute['attribute_id'] ?? 0));
+        $attribute->set_name($taxonomy);
+        $attribute->set_options(array_values(array_unique(array_map(
+            static fn($term) => $term->name,
+            $terms
+        ))));
+        $attribute->set_visible(true);
+        $attribute->set_variation(true);
+
+        $attributes = $product->get_attributes();
+        $attributes[$taxonomy] = $attribute;
+        $product->set_attributes($attributes);
+
+        // The SKUs belong to the variations now; the parent keeps no SKU, stock or price of its own
+        $product->set_sku('');
+        $product->set_manage_stock(false);
+        $product->update_meta_data(self::CONDITIONS_META, '1');
+        $product->save();
+
+        $existing = [];
+        foreach ($product->get_children() as $childId) {
+            $uuid = (string)get_post_meta($childId, self::VARIATION_UUID_META, true);
+            if ($uuid !== '') {
+                $existing[$uuid] = (int)$childId;
+            }
+        }
+
+        $overwriteImages = !isset($settings['overwrite_images']) || (bool)$settings['overwrite_images'];
+        $result = [];
+        foreach ($variations as $data) {
+            $uuid = (string)$data['uuid'];
+            if (!isset($terms[$uuid])) {
+                continue;
+            }
+
+            $variationId = $existing[$uuid] ?? 0;
+            if ($variationId === 0 && !empty($data['id'])) {
+                $candidate = wc_get_product((int)$data['id']);
+                if ($candidate instanceof WC_Product_Variation && $candidate->get_parent_id() === $productId) {
+                    $variationId = (int)$candidate->get_id();
+                }
+            }
+
+            $variation = $variationId > 0 ? new WC_Product_Variation($variationId) : new WC_Product_Variation();
+            $variation->set_parent_id($productId);
+            if ($variation->get_id() !== 0 && $variation->get_status('edit') === 'trash') {
+                $variation->set_status('publish');
+            }
+
+            $sku = trim((string)($data['sku'] ?? ''));
+            if ($sku !== '') {
+                $skuOwner = (int)wc_get_product_id_by_sku($sku);
+                if ($skuOwner !== 0 && $skuOwner !== (int)$variation->get_id()) {
+                    $this->logWarning(sprintf('SKU %s of condition %s is used by product %s', $sku, $uuid, $skuOwner));
+                    $sku = '';
+                }
+            }
+
+            $variation = StoreLinkrWooCommerceMapper::convertRequestToProduct($variation, [
+                'sku' => $sku,
+                'salesPrice' => $data['salesPrice'] ?? null,
+                'promoSalesPrice' => $data['promoSalesPrice'] ?? null,
+                'promoStart' => $data['promoStart'] ?? null,
+                'promoEnd' => $data['promoEnd'] ?? null,
+                'inStock' => (int)($data['inStock'] ?? 0),
+                'stockSupplier' => 0,
+                'hasStock' => (bool)($data['hasStock'] ?? false),
+                'updateStock' => $data['updateStock'] ?? true,
+                'condition' => (string)($data['condition'] ?? ''),
+                'conditionDescription' => (string)($data['conditionDescription'] ?? ''),
+                'isUsed' => ($data['condition'] ?? 'new') !== 'new',
+                'stockLocations' => $data['stockLocations'] ?? null,
+                'importSource' => 'STORELINKR',
+            ], $settings);
+
+            // Shown under the condition when a customer picks it, like the Bijzonderheden of a marketplace
+            $variation->set_description((string)($data['conditionDescription'] ?? ''));
+            $variation->set_attributes([$taxonomy => $terms[$uuid]->slug]);
+            $variation->update_meta_data(self::VARIATION_UUID_META, $uuid);
+            if (!empty($ean)) {
+                $variation->update_meta_data('ean', $ean);
+            }
+
+            $images = array_values(array_filter((array)($data['images'] ?? [])));
+            if ($overwriteImages === true) {
+                $variation->set_image_id($images !== [] ? (int)$images[0] : '');
+            }
+
+            if ($variation->get_id() === 0 || $this->hasPendingChanges($variation)) {
+                $variation->save();
+            }
+
+            $result[$uuid] = (int)$variation->get_id();
+        }
+
+        foreach ($existing as $uuid => $childId) {
+            if (!isset($result[$uuid])) {
+                wp_delete_post($childId, true);
+            }
+        }
+
+        WC_Product_Variable::sync($productId);
+        wc_delete_product_transients($productId);
+
+        return $result;
+    }
+
+    /**
+     * Back to a simple product once the EAN has only one condition left. Only a product this plugin turned
+     * into a condition product is touched.
+     */
+    public function revertConditionVariations(int $productId): bool
+    {
+        if (!$this->isConditionProduct($productId)) {
+            return false;
+        }
+
+        $product = wc_get_product($productId);
+        if ($product instanceof WC_Product_Variable) {
+            foreach ($product->get_children() as $childId) {
+                if ((string)get_post_meta($childId, self::VARIATION_UUID_META, true) !== '') {
+                    wp_delete_post($childId, true);
+                }
+            }
+        }
+
+        wp_set_object_terms($productId, 'simple', 'product_type');
+        delete_post_meta($productId, self::CONDITIONS_META);
+        $this->forgetProductType($productId);
+
+        // The condition attribute served the variations only; the next save adds it back as a plain facet
+        $simple = new WC_Product_Simple($productId);
+        $attributes = $simple->get_attributes();
+        foreach ($attributes as $key => $attribute) {
+            if ($attribute->get_variation() === true) {
+                unset($attributes[$key]);
+            }
+        }
+        $simple->set_attributes($attributes);
+        $simple->save();
+        $this->forgetProductType($productId);
+
+        return true;
+    }
+
+    /**
+     * WooCommerce caches the type of a product, so wc_get_product() kept returning the old type after it changed.
+     */
+    private function forgetProductType(int $productId): void
+    {
+        wc_delete_product_transients($productId);
+        clean_post_cache($productId);
+        if (class_exists('WC_Cache_Helper')) {
+            WC_Cache_Helper::invalidate_cache_group('product_' . $productId);
+        }
     }
 
     public function hasPendingChanges(WC_Data $product): bool

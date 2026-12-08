@@ -1,3 +1,16 @@
+= 2.22.0 =
+
+Release date: 2026-12-07
+
+#### Enhancements
+
+* A book or product that StoreLinkr has in stock in more than one condition (for example new and as new) now becomes a variable product with a condition attribute. Every condition is a variation with its own SKU, price, stock, description and photo, and the EAN stays on the product itself. Once only one condition is left, the product turns back into a simple product
+* Every condition also gets its own stock per stock location (meta `stock_locations` on the variation), and the product itself shows the stock of all conditions together per location
+
+#### Bugfixes
+
+None
+
 = 2.21.6 =
 
 Release date: 2026-12-03
