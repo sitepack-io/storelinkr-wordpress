@@ -132,7 +132,7 @@ class StoreLinkrWooCommerceService
                     }
                 }
 
-                $formatted_order['order_lines'][] = [
+                $orderLine = [
                     'item_id' => $item->get_id(),
                     'product_id' => $product->get_id(),
                     'ean' => $ean,
@@ -155,6 +155,10 @@ class StoreLinkrWooCommerceService
                     'product_metadata' => $product->get_meta_data(),
                     'product_image' => wp_get_attachment_url($product->get_image_id()),
                 ];
+
+                foreach ($this->splitBatteryUpgrade($item, $orderLine) as $line) {
+                    $formatted_order['order_lines'][] = $line;
+                }
                 $validLineItems++;
             }
 
@@ -167,6 +171,36 @@ class StoreLinkrWooCommerceService
         }
 
         return $formatted_orders;
+    }
+
+    /**
+     * A bike ordered with a battery upgrade from the battery dropdown: the battery becomes its own
+     * order line with its own barcode, linked to the battery product in this shop when there is one.
+     */
+    private function splitBatteryUpgrade(WC_Order_Item $item, array $orderLine): array
+    {
+        $barcode = trim((string)$item->get_meta(StoreLinkrBatteryOptionsHelper::ORDER_ITEM_BARCODE, true));
+        if ($barcode === '') {
+            return [$orderLine];
+        }
+
+        $battery = [
+            'barcode' => $barcode,
+            'surcharge' => (float)$item->get_meta(StoreLinkrBatteryOptionsHelper::ORDER_ITEM_SURCHARGE, true),
+            'unit_price' => (float)$item->get_meta(StoreLinkrBatteryOptionsHelper::ORDER_ITEM_UNIT_PRICE, true),
+            'included' => $item->get_meta(StoreLinkrBatteryOptionsHelper::ORDER_ITEM_INCLUDED, true) === '1',
+            'label' => (string)$item->get_meta(StoreLinkrBatteryOptionsHelper::ORDER_ITEM_LABEL, true),
+        ];
+
+        $batteryProduct = $this->findProductByEan($barcode);
+        if ($batteryProduct instanceof WC_Product) {
+            $battery['product_id'] = $batteryProduct->get_id();
+            $battery['sku'] = $batteryProduct->get_sku();
+            $battery['label'] = $batteryProduct->get_name();
+            $battery['image'] = wp_get_attachment_url($batteryProduct->get_image_id());
+        }
+
+        return StoreLinkrBatteryOptionsHelper::splitOrderLine($orderLine, $battery);
     }
 
     public function saveProduct(
