@@ -1343,6 +1343,7 @@ class StoreLinkrRestApi
     /**
      * The SKU, stock and condition of a condition product live on its variations. On the parent the SKU would
      * clash with the variation that holds it, and stock on the parent would override the stock per condition.
+     * The stock locations of the parent hold the stock of all conditions together per location.
      */
     private function withoutConditionFields(array $data, ?array $conditions): array
     {
@@ -1351,6 +1352,9 @@ class StoreLinkrRestApi
         }
 
         unset($data['sku'], $data['condition'], $data['conditionDescription'], $data['stockLocations']);
+        if (isset($conditions['stockLocations']) && is_array($conditions['stockLocations'])) {
+            $data['stockLocations'] = $conditions['stockLocations'];
+        }
         $data['updateStock'] = false;
 
         return $data;

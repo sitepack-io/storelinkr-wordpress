@@ -1469,6 +1469,7 @@ class StoreLinkrWooCommerceService
                 'condition' => (string)($data['condition'] ?? ''),
                 'conditionDescription' => (string)($data['conditionDescription'] ?? ''),
                 'isUsed' => ($data['condition'] ?? 'new') !== 'new',
+                'stockLocations' => $data['stockLocations'] ?? null,
                 'importSource' => 'STORELINKR',
             ], $settings);
 

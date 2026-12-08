@@ -48,6 +48,20 @@ class ConditionVariationsRequestTest extends TestCase
         $this->assertSame($data, $this->invoke('withoutConditionFields', $data, null));
     }
 
+    public function testTheParentGetsTheStockOfAllConditionsPerLocation(): void
+    {
+        $total = ['locations' => [['uuid' => 'loc-1', 'name' => 'Warehouse', 'quantity' => 4]]];
+
+        $parent = $this->invoke(
+            'withoutConditionFields',
+            ['sku' => 'B07', 'stockLocations' => ['locations' => [['uuid' => 'loc-1', 'quantity' => 3]]]],
+            ['variations' => [['uuid' => 'a']], 'stockLocations' => $total]
+        );
+
+        $this->assertSame($total, $parent['stockLocations']);
+        $this->assertArrayNotHasKey('sku', $parent);
+    }
+
     private function conditions(?array $conditions): ?array
     {
         $request = M::mock('WP_REST_Request');
