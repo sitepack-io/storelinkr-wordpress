@@ -1023,24 +1023,9 @@ class StoreLinkrWooCommerceService
                 ? $this->onlyValidProductIds($data['upsell_products']) : [],
         );
 
-        $categoryIds = null;
-        if (!empty($data['category_path'])) {
-            $categoryIds = $this->getCorrespondingCategoryIdsByPath($data['category_path']);
-        } elseif (!empty($data['categoryId'])) {
-            $categoryIds = $this->getCorrespondingCategoryIds((int)$data['categoryId']);
-        }
-
-        // A product can sit in more than one category tree; every extra tree is found or created by its path.
-        if ($categoryIds !== null && isset($data['additional_category_paths']) && is_array($data['additional_category_paths'])) {
-            foreach ($data['additional_category_paths'] as $additionalPath) {
-                if (is_array($additionalPath) && !empty($additionalPath['main'])) {
-                    $categoryIds = array_merge($categoryIds, $this->getCorrespondingCategoryIdsByPath($additionalPath));
-                }
-            }
-        }
-
+        $categoryIds = $this->resolveCategoryIds($data);
         if ($categoryIds !== null) {
-            $product->set_category_ids(array_values(array_unique($categoryIds)));
+            $product->set_category_ids($categoryIds);
         }
 
         if (isset($settings['overwrite_images']) && $settings['overwrite_images'] === false) {
@@ -2033,6 +2018,32 @@ class StoreLinkrWooCommerceService
         }
 
         return $categories;
+    }
+
+    /**
+     * The categories of the main path plus every extra category tree; null when the request carries no category,
+     * so the categories of the product stay as they are.
+     */
+    public function resolveCategoryIds(array $data): ?array
+    {
+        if (!empty($data['category_path'])) {
+            $categoryIds = $this->getCorrespondingCategoryIdsByPath((array)$data['category_path']);
+        } elseif (!empty($data['categoryId'])) {
+            $categoryIds = $this->getCorrespondingCategoryIds((int)$data['categoryId']);
+        } else {
+            return null;
+        }
+
+        $additionalPaths = $data['additional_category_paths'] ?? [];
+        if (is_array($additionalPaths)) {
+            foreach ($additionalPaths as $additionalPath) {
+                if (is_array($additionalPath) && !empty($additionalPath['main'])) {
+                    $categoryIds = array_merge($categoryIds, $this->getCorrespondingCategoryIdsByPath($additionalPath));
+                }
+            }
+        }
+
+        return array_values(array_unique($categoryIds));
     }
 
     private function getCorrespondingCategoryIdsByPath(array $categoryPath): array
