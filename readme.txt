@@ -3,7 +3,7 @@ Contributors: storelinkr, petervw
 Tags: marketplace, bol.com, kaufland, mirakl, multichannel
 Requires at least: 6.6
 Tested up to: 7.1
-Stable tag: 2.24.0
+Stable tag: 2.25.0
 Requires PHP: 8.2
 License: GPLv2 or later
 
@@ -167,6 +167,18 @@ If you want to contribute, please take a look at our [Github Repository](https:/
 == Changelog ==
 
 Please read the changelog.txt for more commit history of this plugin.
+
+= 2.25.0 =
+
+Release date: 2026-12-14
+
+#### Enhancements
+
+* SEO data that StoreLinkr sends for a product (SEO title, meta description, focus keyword, canonical URL and noindex) is now stored in the product fields of Yoast SEO, Rank Math and SEOPress. For a variant it is stored on the variable product. When StoreLinkr does not send SEO data, the existing SEO fields stay as they are
+
+#### Bugfixes
+
+None
 
 = 2.24.0 =
 

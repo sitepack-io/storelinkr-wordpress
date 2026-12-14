@@ -6,6 +6,7 @@ if (!defined('ABSPATH')) {
 }
 
 require_once(STORELINKR_PLUGIN_DIR . 'helpers/class.storelinkr-metafield-helper.php');
+require_once(STORELINKR_PLUGIN_DIR . 'helpers/class.storelinkr-seo-helper.php');
 
 class StoreLinkrWooCommerceMapper
 {
@@ -149,6 +150,16 @@ class StoreLinkrWooCommerceMapper
         // at all and their products should keep the metafields of the previous sync.
         if (isset($data['metafields']) && is_array($data['metafields'])) {
             StoreLinkrMetafieldHelper::applyToProduct($product, $data['metafields']);
+        }
+
+        // Older StoreLinkr versions and shops that switched SEO sync off do not send the key, their
+        // SEO meta stays as it is. A variant sends its SEO data for the variable product only.
+        if (
+            isset($data['seo'])
+            && (is_array($data['seo']) || is_object($data['seo']))
+            && !($product instanceof WC_Product_Variation)
+        ) {
+            StoreLinkrSeoHelper::applyToProduct($product, (array)$data['seo']);
         }
 
         $product->update_meta_data('import_provider', 'STORELINKR');

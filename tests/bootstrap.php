@@ -355,3 +355,11 @@ if (!function_exists('get_post')) {
         return null;
     }
 }
+
+if (!function_exists('esc_url_raw')) {
+    function esc_url_raw($url) {
+        $url = trim((string)$url);
+
+        return preg_match('#^https?://#i', $url) ? $url : '';
+    }
+}
