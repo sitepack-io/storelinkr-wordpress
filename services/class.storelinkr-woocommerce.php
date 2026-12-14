@@ -1023,10 +1023,9 @@ class StoreLinkrWooCommerceService
                 ? $this->onlyValidProductIds($data['upsell_products']) : [],
         );
 
-        if (!empty($data['category_path'])) {
-            $product->set_category_ids($this->getCorrespondingCategoryIdsByPath($data['category_path']));
-        } elseif (!empty($data['categoryId'])) {
-            $product->set_category_ids($this->getCorrespondingCategoryIds((int)$data['categoryId']));
+        $categoryIds = $this->resolveCategoryIds($data);
+        if ($categoryIds !== null) {
+            $product->set_category_ids($categoryIds);
         }
 
         if (isset($settings['overwrite_images']) && $settings['overwrite_images'] === false) {
@@ -2019,6 +2018,32 @@ class StoreLinkrWooCommerceService
         }
 
         return $categories;
+    }
+
+    /**
+     * The categories of the main path plus every extra category tree; null when the request carries no category,
+     * so the categories of the product stay as they are.
+     */
+    public function resolveCategoryIds(array $data): ?array
+    {
+        if (!empty($data['category_path'])) {
+            $categoryIds = $this->getCorrespondingCategoryIdsByPath((array)$data['category_path']);
+        } elseif (!empty($data['categoryId'])) {
+            $categoryIds = $this->getCorrespondingCategoryIds((int)$data['categoryId']);
+        } else {
+            return null;
+        }
+
+        $additionalPaths = $data['additional_category_paths'] ?? [];
+        if (is_array($additionalPaths)) {
+            foreach ($additionalPaths as $additionalPath) {
+                if (is_array($additionalPath) && !empty($additionalPath['main'])) {
+                    $categoryIds = array_merge($categoryIds, $this->getCorrespondingCategoryIdsByPath($additionalPath));
+                }
+            }
+        }
+
+        return array_values(array_unique($categoryIds));
     }
 
     private function getCorrespondingCategoryIdsByPath(array $categoryPath): array

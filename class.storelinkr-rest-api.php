@@ -1399,6 +1399,7 @@ class StoreLinkrRestApi
             'digital' => $request->get_param('digital'),
             'adult' => $request->get_param('adult'),
             'category_path' => $request->get_param('category_path'),
+            'additional_category_paths' => $request->get_param('additional_category_paths'),
         ];
 
         if ($type === 'variant') {
