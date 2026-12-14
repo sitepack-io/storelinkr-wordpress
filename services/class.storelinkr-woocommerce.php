@@ -1023,10 +1023,24 @@ class StoreLinkrWooCommerceService
                 ? $this->onlyValidProductIds($data['upsell_products']) : [],
         );
 
+        $categoryIds = null;
         if (!empty($data['category_path'])) {
-            $product->set_category_ids($this->getCorrespondingCategoryIdsByPath($data['category_path']));
+            $categoryIds = $this->getCorrespondingCategoryIdsByPath($data['category_path']);
         } elseif (!empty($data['categoryId'])) {
-            $product->set_category_ids($this->getCorrespondingCategoryIds((int)$data['categoryId']));
+            $categoryIds = $this->getCorrespondingCategoryIds((int)$data['categoryId']);
+        }
+
+        // A product can sit in more than one category tree; every extra tree is found or created by its path.
+        if ($categoryIds !== null && isset($data['additional_category_paths']) && is_array($data['additional_category_paths'])) {
+            foreach ($data['additional_category_paths'] as $additionalPath) {
+                if (is_array($additionalPath) && !empty($additionalPath['main'])) {
+                    $categoryIds = array_merge($categoryIds, $this->getCorrespondingCategoryIdsByPath($additionalPath));
+                }
+            }
+        }
+
+        if ($categoryIds !== null) {
+            $product->set_category_ids(array_values(array_unique($categoryIds)));
         }
 
         if (isset($settings['overwrite_images']) && $settings['overwrite_images'] === false) {

@@ -1,3 +1,15 @@
+= 2.24.0 =
+
+Release date: 2026-12-14
+
+#### Enhancements
+
+* A product that StoreLinkr places in more than one category tree is now added to every tree in WooCommerce. Missing categories are created, the same way as for the main category
+
+#### Bugfixes
+
+None
+
 = 2.23.0 =
 
 Release date: 2026-12-08

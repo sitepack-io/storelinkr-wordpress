@@ -3,7 +3,7 @@ Contributors: storelinkr, petervw
 Tags: marketplace, bol.com, kaufland, mirakl, multichannel
 Requires at least: 6.6
 Tested up to: 7.1
-Stable tag: 2.23.0
+Stable tag: 2.24.0
 Requires PHP: 8.2
 License: GPLv2 or later
 
@@ -167,6 +167,18 @@ If you want to contribute, please take a look at our [Github Repository](https:/
 == Changelog ==
 
 Please read the changelog.txt for more commit history of this plugin.
+
+= 2.24.0 =
+
+Release date: 2026-12-14
+
+#### Enhancements
+
+* A product that StoreLinkr places in more than one category tree is now added to every tree in WooCommerce. Missing categories are created, the same way as for the main category
+
+#### Bugfixes
+
+None
 
 = 2.23.0 =
 
