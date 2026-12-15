@@ -670,13 +670,14 @@ class StoreLinkrWooCommerceService
                 (!empty($variantInfo['categories'])) ? (array)$variantInfo['categories'] : []
             );
             $variantProduct->set_name(!empty($variantInfo['name']) ? trim($variantInfo['name']) : '');
-            $variantProduct->set_short_description(
-                !empty($variantInfo['shortDescription']) ? trim($variantInfo['shortDescription']) : ''
-            );
-            $variantProduct->set_description(
-                !empty($variantInfo['description'])
-                    ? trim($variantInfo['description']) : ''
-            );
+            $variantProduct->set_short_description(StoreLinkrContentImageHelper::localizeImages(
+                !empty($variantInfo['shortDescription']) ? trim($variantInfo['shortDescription']) : '',
+                [$this, 'logWarning']
+            ));
+            $variantProduct->set_description(StoreLinkrContentImageHelper::localizeImages(
+                !empty($variantInfo['description']) ? trim($variantInfo['description']) : '',
+                [$this, 'logWarning']
+            ));
             $variantProduct->set_status('publish');
             $variantProduct->set_catalog_visibility('visible');
 
@@ -1507,7 +1508,10 @@ class StoreLinkrWooCommerceService
             ], $settings);
 
             // Shown under the condition when a customer picks it, like the Bijzonderheden of a marketplace
-            $variation->set_description((string)($data['conditionDescription'] ?? ''));
+            $variation->set_description(StoreLinkrContentImageHelper::localizeImages(
+                (string)($data['conditionDescription'] ?? ''),
+                [$this, 'logWarning']
+            ));
             $variation->set_attributes([$taxonomy => $terms[$uuid]->slug]);
             $variation->update_meta_data(self::VARIATION_UUID_META, $uuid);
             if (!empty($ean)) {
