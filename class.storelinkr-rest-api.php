@@ -1382,6 +1382,7 @@ class StoreLinkrRestApi
             'stockSupplier' => $request->get_param('stockSupplier'),
             'metadata' => $request->get_param('metadata'),
             'metafields' => $request->get_param('metafields'),
+            'seo' => $request->get_param('seo'),
             'importSource' => $request->get_param('importSource'),
             'site' => $request->get_param('site'),
             'stockLocations' => $request->get_param('stockLocations'),
