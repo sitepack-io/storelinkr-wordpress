@@ -4,7 +4,7 @@ Release date: 2026-12-14
 
 #### Enhancements
 
-* SEO data that StoreLinkr sends for a product (SEO title, meta description, focus keyword, canonical URL and noindex) is now stored in the product fields of Yoast SEO, Rank Math and SEOPress. For a variant it is stored on the variable product. When StoreLinkr does not send SEO data, the existing SEO fields stay as they are
+* SEO data that StoreLinkr sends for a product (SEO title, meta description, focus keyword and noindex) is now stored in the product fields of Yoast SEO, Rank Math and SEOPress. For a variant it is stored on the variable product. When StoreLinkr does not send SEO data, the existing SEO fields stay as they are
 
 #### Bugfixes
 

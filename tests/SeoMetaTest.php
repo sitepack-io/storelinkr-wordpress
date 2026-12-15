@@ -16,7 +16,6 @@ class SeoMetaTest extends TestCase
         'title' => 'Bosch brake pads front | Example shop',
         'description' => 'Bosch brake pads for the front axle, shipped today.',
         'focus_keyword' => 'bosch brake pads',
-        'canonical_url' => 'https://example.com/brake-pads',
         'noindex' => true,
     ];
 
@@ -63,9 +62,6 @@ class SeoMetaTest extends TestCase
             '_yoast_wpseo_focuskw' => 'bosch brake pads',
             'rank_math_focus_keyword' => 'bosch brake pads',
             '_seopress_analysis_target_kw' => 'bosch brake pads',
-            '_yoast_wpseo_canonical' => 'https://example.com/brake-pads',
-            'rank_math_canonical_url' => 'https://example.com/brake-pads',
-            '_seopress_robots_canonical' => 'https://example.com/brake-pads',
             '_yoast_wpseo_meta-robots-noindex' => '1',
             '_seopress_robots_index' => 'yes',
             'rank_math_robots' => ['noindex'],
@@ -81,7 +77,6 @@ class SeoMetaTest extends TestCase
             'title' => 'New title',
             'description' => '',
             'focus_keyword' => null,
-            'canonical_url' => '   ',
             'noindex' => false,
         ]);
 
@@ -110,13 +105,19 @@ class SeoMetaTest extends TestCase
     {
         $product = new StoreLinkrSeoTestSimpleProduct();
 
-        StoreLinkrSeoHelper::applyToProduct($product, [
-            'title' => '  Brake pads  ',
-            'canonical_url' => 'javascript:alert(1)',
-        ]);
+        StoreLinkrSeoHelper::applyToProduct($product, ['title' => '  Brake pads  ']);
 
         self::assertSame('Brake pads', $product->get_meta('_yoast_wpseo_title', true));
-        self::assertNull($product->get_meta('_yoast_wpseo_canonical', true));
+    }
+
+    public function testTheCanonicalUrlOfTheShopIsLeftAlone(): void
+    {
+        $product = new StoreLinkrSeoTestSimpleProduct();
+        $product->update_meta_data('_yoast_wpseo_canonical', 'https://example.com/own');
+
+        StoreLinkrSeoHelper::applyToProduct($product, self::FULL_SEO + ['canonical_url' => 'https://other.test/x']);
+
+        self::assertSame('https://example.com/own', $product->get_meta('_yoast_wpseo_canonical', true));
         self::assertNull($product->get_meta('rank_math_canonical_url', true));
     }
 

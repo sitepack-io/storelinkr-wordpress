@@ -8,7 +8,8 @@ if (!defined('ABSPATH')) {
 /**
  * Stores the SEO data StoreLinkr sends for a product in the post meta of Yoast SEO, Rank Math and
  * SEOPress. All three are written whether or not the plugin is active, so the data is already there
- * when a shop switches to another SEO plugin.
+ * when a shop switches to another SEO plugin. The canonical URL is left to the SEO plugin: one
+ * StoreLinkr catalog can feed several shops, so it has no single URL to point to.
  */
 class StoreLinkrSeoHelper
 {
@@ -16,7 +17,6 @@ class StoreLinkrSeoHelper
     public const FIELD_TITLE = 'title';
     public const FIELD_DESCRIPTION = 'description';
     public const FIELD_FOCUS_KEYWORD = 'focus_keyword';
-    public const FIELD_CANONICAL_URL = 'canonical_url';
 
     /**
      * The meta keys per SEO plugin for every text field StoreLinkr sends.
@@ -36,11 +36,6 @@ class StoreLinkrSeoHelper
             '_yoast_wpseo_focuskw',
             'rank_math_focus_keyword',
             '_seopress_analysis_target_kw',
-        ],
-        self::FIELD_CANONICAL_URL => [
-            '_yoast_wpseo_canonical',
-            'rank_math_canonical_url',
-            '_seopress_robots_canonical',
         ],
     ];
 
@@ -85,10 +80,6 @@ class StoreLinkrSeoHelper
     {
         if ($value === null || is_array($value) || is_object($value)) {
             return '';
-        }
-
-        if ($field === self::FIELD_CANONICAL_URL) {
-            return trim((string)esc_url_raw(trim((string)$value)));
         }
 
         return trim((string)sanitize_text_field((string)$value));
