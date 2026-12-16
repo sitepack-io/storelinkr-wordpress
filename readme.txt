@@ -3,7 +3,7 @@ Contributors: storelinkr, petervw
 Tags: marketplace, bol.com, kaufland, mirakl, multichannel
 Requires at least: 6.6
 Tested up to: 7.1
-Stable tag: 2.25.0
+Stable tag: 2.26.0
 Requires PHP: 8.2
 License: GPLv2 or later
 
@@ -167,6 +167,18 @@ If you want to contribute, please take a look at our [Github Repository](https:/
 == Changelog ==
 
 Please read the changelog.txt for more commit history of this plugin.
+
+= 2.26.0 =
+
+Release date: 2026-12-15
+
+#### Enhancements
+
+* Images in product descriptions (long description, short description and variant descriptions) that point at the StoreLinkr CDN or another external host are now imported into the WordPress media library and the description links to the local copy. Every image is downloaded once and reused by all products and later exports. When an image cannot be downloaded, the original image tag stays in the description
+
+#### Bugfixes
+
+None
 
 = 2.25.0 =
 

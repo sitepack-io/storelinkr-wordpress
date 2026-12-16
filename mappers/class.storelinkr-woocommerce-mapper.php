@@ -7,6 +7,7 @@ if (!defined('ABSPATH')) {
 
 require_once(STORELINKR_PLUGIN_DIR . 'helpers/class.storelinkr-metafield-helper.php');
 require_once(STORELINKR_PLUGIN_DIR . 'helpers/class.storelinkr-seo-helper.php');
+require_once(STORELINKR_PLUGIN_DIR . 'helpers/class.storelinkr-content-image-helper.php');
 
 class StoreLinkrWooCommerceMapper
 {
@@ -96,11 +97,15 @@ class StoreLinkrWooCommerceMapper
         }
 
         if ($updateShortDescription === true && isset($data['shortDescription'])) {
-            $product->set_short_description($data['shortDescription']);
+            $product->set_short_description(
+                StoreLinkrContentImageHelper::localizeImages((string)$data['shortDescription'])
+            );
         }
 
         if ($updateLongDescription === true && isset($data['longDescription'])) {
-            $product->set_description($data['longDescription']);
+            $product->set_description(
+                StoreLinkrContentImageHelper::localizeImages((string)$data['longDescription'])
+            );
         }
 
         if ($updateStockInfo === true && method_exists($product, 'set_stock_status')) {
