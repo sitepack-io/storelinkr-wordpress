@@ -1,3 +1,15 @@
+= 2.27.0 =
+
+Release date: 2026-12-17
+
+#### Enhancements
+
+* Orders sent to StoreLinkr now include the VAT charged on shipping and its rate, so the shipping line reaches your POS or ERP with the amount the customer paid including VAT and the right VAT rate, also for orders shipped to other countries
+
+#### Bugfixes
+
+* Shipping costs were sent excluding VAT, which made a POS that expects prices including VAT book a lower shipping amount
+
 = 2.26.0 =
 
 Release date: 2026-12-15
