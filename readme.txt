@@ -3,7 +3,7 @@ Contributors: storelinkr, petervw
 Tags: marketplace, bol.com, kaufland, mirakl, multichannel
 Requires at least: 6.6
 Tested up to: 7.1
-Stable tag: 2.26.0
+Stable tag: 2.27.0
 Requires PHP: 8.2
 License: GPLv2 or later
 
@@ -167,6 +167,18 @@ If you want to contribute, please take a look at our [Github Repository](https:/
 == Changelog ==
 
 Please read the changelog.txt for more commit history of this plugin.
+
+= 2.27.0 =
+
+Release date: 2026-12-17
+
+#### Enhancements
+
+* Orders sent to StoreLinkr now include the VAT charged on shipping and its rate, so the shipping line reaches your POS or ERP with the amount the customer paid including VAT and the right VAT rate, also for orders shipped to other countries
+
+#### Bugfixes
+
+* Shipping costs were sent excluding VAT, which made a POS that expects prices including VAT book a lower shipping amount
 
 = 2.26.0 =
 

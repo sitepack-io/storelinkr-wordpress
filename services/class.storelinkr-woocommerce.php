@@ -103,7 +103,13 @@ class StoreLinkrWooCommerceService
                 'order_lines' => [],
                 'currency' => $order->get_currency(),
                 'total_amount_cents' => intval($order->get_subtotal() * 100),
-                'shipping_costs_cents' => intval($order->get_shipping_total() * 100),
+                'shipping_costs_cents' => (int)round((float)$order->get_shipping_total() * 100),
+                'shipping_tax_cents' => (int)round((float)$order->get_shipping_tax() * 100),
+                'shipping_vat_rate' => self::shippingVatRate(
+                    shippingCents: (int)round((float)$order->get_shipping_total() * 100),
+                    shippingTaxCents: (int)round((float)$order->get_shipping_tax() * 100),
+                    shippingRatePercents: $this->shippingTaxRatePercents($order),
+                ),
                 'discount_cents' => intval($order->get_total_discount() * 100),
                 'grand_total_cents' => intval($order->get_total() * 100),
                 'ip_address' => $order->get_customer_ip_address(),
@@ -171,6 +177,58 @@ class StoreLinkrWooCommerceService
         }
 
         return $formatted_orders;
+    }
+
+    /**
+     * The VAT rates (in percent) of the order tax lines that carry shipping tax.
+     *
+     * @return float[]
+     */
+    private function shippingTaxRatePercents(WC_Order $order): array
+    {
+        $rates = [];
+        foreach ($order->get_items('tax') as $taxItem) {
+            if (!$taxItem instanceof WC_Order_Item_Tax || (float)$taxItem->get_shipping_tax_total() <= 0) {
+                continue;
+            }
+
+            $ratePercent = $taxItem->get_rate_percent();
+            if ($ratePercent === null || $ratePercent === '') {
+                $ratePercent = WC_Tax::get_rate_percent_value($taxItem->get_rate_id());
+            }
+
+            $rates[] = (float)$ratePercent;
+        }
+
+        return $rates;
+    }
+
+    /**
+     * The VAT rate WooCommerce charged on the shipping costs, so StoreLinkr can book the shipping line
+     * with the same rate in the receiving system. This follows the tax settings of the shop, so it is
+     * the rate of the customer's country when the shop charges VAT per destination (OSS).
+     *
+     * Null when there are no shipping costs. Zero when no VAT was charged on shipping.
+     *
+     * @param float[] $shippingRatePercents
+     */
+    public static function shippingVatRate(int $shippingCents, int $shippingTaxCents, array $shippingRatePercents): ?float
+    {
+        if ($shippingCents <= 0) {
+            return null;
+        }
+
+        if ($shippingTaxCents <= 0) {
+            return 0.0;
+        }
+
+        $rates = array_values(array_unique(array_map('floatval', $shippingRatePercents)));
+        if (count($rates) === 1) {
+            return round($rates[0], 2);
+        }
+
+        // Compound or mixed rates: report the effective rate.
+        return round($shippingTaxCents / $shippingCents * 100, 1);
     }
 
     /**
