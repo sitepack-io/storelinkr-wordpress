@@ -1,3 +1,11 @@
+= 2.27.1 =
+
+Release date: 2026-12-22
+
+#### Bugfixes
+
+* The Diagnostic tab showed "There has been a critical error on this website" on sites with a large PHP error log. It now reads only the end of the log, which is enough to show the latest StoreLinkr warnings and errors
+
 = 2.27.0 =
 
 Release date: 2026-12-17

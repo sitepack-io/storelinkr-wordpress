@@ -3,7 +3,7 @@ Contributors: storelinkr, petervw
 Tags: marketplace, bol.com, kaufland, mirakl, multichannel
 Requires at least: 6.6
 Tested up to: 7.1
-Stable tag: 2.27.0
+Stable tag: 2.27.1
 Requires PHP: 8.2
 License: GPLv2 or later
 
@@ -167,6 +167,14 @@ If you want to contribute, please take a look at our [Github Repository](https:/
 == Changelog ==
 
 Please read the changelog.txt for more commit history of this plugin.
+
+= 2.27.1 =
+
+Release date: 2026-12-22
+
+#### Bugfixes
+
+* The Diagnostic tab showed "There has been a critical error on this website" on sites with a large PHP error log. It now reads only the end of the log, which is enough to show the latest StoreLinkr warnings and errors
 
 = 2.27.0 =
 
